@@ -53,7 +53,7 @@ jobs:
           engine: sqlite
           commands: "set -euo pipefail\nsource_root=\"$PWD\"\nexport TMPDIR=\"$source_root/.scratch\"\
             \nmkdir -p \"$TMPDIR\"\nmake -C doc2md build-component\ncd doc2md\nwippy\
-            \ update\nwippy lint --level error \nwippy test  2>&1 | tee .wippy-test.log\n\
+            \ update\nwippy lint --level error \nmake test  2>&1 | tee .wippy-test.log\n\
             sed -E 's/\\x1B\\[[0-?]*[ -/]*[@-~]//g' .wippy-test.log > .wippy-test.clean.log\n\
             awk '/No tests found/ { empty=1 } /^[[:space:]]*FAILED([[:space:]]|$)/\
             \ { failed=1 } /^[[:space:]]*PASSED([[:space:]]|$)/ { passed=1 } END {\
