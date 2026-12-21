@@ -530,6 +530,79 @@ mod tests {
     }
 
     #[test]
+    fn render_pdf_jpeg_preserves_single_pixel_color_detail() {
+        let mut pixels = Vec::with_capacity(32 * 16 * 3);
+        for _y in 0..16 {
+            for x in 0..32 {
+                if x % 2 == 0 {
+                    pixels.extend_from_slice(&[255, 0, 0]);
+                } else {
+                    pixels.extend_from_slice(&[0, 0, 255]);
+                }
+            }
+        }
+        let mut img_obj = format!(
+            "<< /Type /XObject /Subtype /Image /Width 32 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length {} >>\nstream\n",
+            pixels.len()
+        )
+        .into_bytes();
+        img_obj.extend_from_slice(&pixels);
+        img_obj.extend_from_slice(b"\nendstream");
+        let content = b"q 32 0 0 16 0 0 cm /Im0 Do Q";
+        let content_obj = format!(
+            "<< /Length {} >>\nstream\n{}\nendstream",
+            content.len(),
+            std::str::from_utf8(content).unwrap()
+        )
+        .into_bytes();
+        let objects: Vec<Vec<u8>> = vec![
+            b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+            b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>".to_vec(),
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 32 16] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>".to_vec(),
+            img_obj,
+            content_obj,
+        ];
+        let mut pdf = b"%PDF-1.4\n".to_vec();
+        let mut offsets = vec![0usize];
+        for (i, obj) in objects.iter().enumerate() {
+            offsets.push(pdf.len());
+            pdf.extend_from_slice(format!("{} 0 obj\n", i + 1).as_bytes());
+            pdf.extend_from_slice(obj);
+            pdf.extend_from_slice(b"\nendobj\n");
+        }
+        let xref = pdf.len();
+        pdf.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1).as_bytes());
+        for off in &offsets[1..] {
+            pdf.extend_from_slice(format!("{off:010} 00000 n \n").as_bytes());
+        }
+        pdf.extend_from_slice(
+            format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objects.len() + 1)
+                .as_bytes(),
+        );
+        let options = RenderOptions {
+            scaling: scaling(0.0, 72.0),
+            output: bindings::OutputOptions {
+                format: "jpeg".into(),
+                quality: 100,
+                background: String::new(),
+            },
+        };
+        let rendered = Component::render(pdf, vec![0], options).unwrap();
+        assert_eq!(rendered.len(), 1);
+        let decoded = image::load_from_memory(&rendered[0]).unwrap().to_rgb8();
+        assert_eq!((decoded.width(), decoded.height()), (32, 16));
+        for (x, y, pixel) in decoded.enumerate_pixels() {
+            let expected = if x % 2 == 0 { [255, 0, 0] } else { [0, 0, 255] };
+            for c in 0..3 {
+                assert!(
+                    pixel[c].abs_diff(expected[c]) <= 5,
+                    "pixel ({x},{y}): expected {expected:?}, got {pixel:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn render_releases_document_and_cache_after_each_request() {
         let before = test_alloc::live_bytes();
         for page in [0, u32::MAX] {

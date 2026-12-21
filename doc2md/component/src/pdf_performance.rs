@@ -448,3 +448,143 @@ fn page_resources_match_a_full_image_extraction() {
         assert_eq!(actual, expected, "{name}");
     }
 }
+
+fn painted_mode_pdf(mode: &str) -> (Vec<u8>, Vec<Vec<u8>>) {
+    let mut img_a = vec![0u8; 8 * 8];
+    let mut img_b = vec![0u8; 8 * 8];
+    for i in 0..img_a.len() {
+        img_a[i] = ((i * 3) % 256) as u8;
+        img_b[i] = (255 - ((i * 5) % 256)) as u8;
+    }
+    let img_obj = |pixels: &[u8]| {
+        let mut out = format!(
+            "<< /Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length {} >>\nstream\n",
+            pixels.len()
+        )
+        .into_bytes();
+        out.extend_from_slice(pixels);
+        out.extend_from_slice(b"\nendstream");
+        out
+    };
+    let form_obj = |body: &str, child_ref: usize| {
+        format!(
+            "<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /XObject << /Im {child_ref} 0 R >> >> /Length {} >>\nstream\n{body}\nendstream",
+            body.len()
+        )
+        .into_bytes()
+    };
+    let paint = "q 612 0 0 792 0 0 cm /Im Do Q";
+    let mut objects = vec![
+        b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+        b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>".to_vec(),
+        Vec::new(),
+        img_obj(&img_a),
+        img_obj(&img_b),
+    ];
+    let (resources, content, expected) = match mode {
+        "collision" => {
+            objects.push(form_obj("/Im Do", 5));
+            let fm_id = objects.len();
+            (
+                format!("<< /XObject << /Fm {fm_id} 0 R /Fm_Im 4 0 R >> >>"),
+                "q 612 0 0 396 0 396 cm /Fm_Im Do Q q 612 0 0 396 0 0 cm /Fm Do Q".to_string(),
+                vec![img_a, img_b],
+            )
+        }
+        "deep" => {
+            let mut cur = 4usize;
+            for _ in 0..12 {
+                objects.push(form_obj(paint, cur));
+                cur = objects.len();
+            }
+            (
+                format!("<< /XObject << /Fm {cur} 0 R /Fm_Im 4 0 R >> >>"),
+                "/Fm Do".to_string(),
+                vec![img_a],
+            )
+        }
+        "pattern" => {
+            let pat = format!(
+                "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 612 792] /XStep 612 /YStep 792 /Resources << /XObject << /Im 4 0 R >> >> /Length {} >>\nstream\n{paint}\nendstream",
+                paint.len()
+            );
+            objects.push(pat.into_bytes());
+            let pat_id = objects.len();
+            (
+                format!("<< /Pattern << /P {pat_id} 0 R >> >>"),
+                "/Pattern cs /P scn 0 0 612 792 re f".to_string(),
+                vec![img_a],
+            )
+        }
+        "unused-pattern" => {
+            let body = "/B Do";
+            let pat = format!(
+                "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 612 792] /XStep 612 /YStep 792 /Resources << /XObject << /B 5 0 R >> >> /Length {} >>\nstream\n{body}\nendstream",
+                body.len()
+            );
+            objects.push(pat.into_bytes());
+            let pat_id = objects.len();
+            (
+                format!("<< /XObject << /A 4 0 R >> /Pattern << /P {pat_id} 0 R >> >>"),
+                "q /Pattern cs /P scn Q q 612 0 0 792 0 0 cm /A Do Q".to_string(),
+                vec![img_a],
+            )
+        }
+        "inline" => (
+            "<< /XObject << /Im 4 0 R >> >>".to_string(),
+            format!("BI /W 8 /H 1 /BPC 8 /CS /G ID  EI (abc EI\n{paint}"),
+            vec![img_a],
+        ),
+        "repeated" => (
+            "<< /XObject << /Im 4 0 R >> >>".to_string(),
+            "q 612 0 0 396 0 396 cm /Im Do Q q 612 0 0 396 0 0 cm /Im Do Q".to_string(),
+            vec![img_a],
+        ),
+        other => panic!("unknown painted mode: {other}"),
+    };
+    let content_id = objects.len() + 1;
+    objects.push(
+        format!(
+            "<< /Length {} >>\nstream\n{content}\nendstream",
+            content.len()
+        )
+        .into_bytes(),
+    );
+    objects[2] = format!(
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources {resources} /Contents {content_id} 0 R >>"
+    )
+    .into_bytes();
+    (pdf_from_objects(&objects), expected)
+}
+
+#[test]
+fn painted_resource_modes_preserve_extracted_images() {
+    for mode in ["collision", "pattern", "inline", "deep", "repeated", "unused-pattern"] {
+        let (pdf, mut expected) = painted_mode_pdf(mode);
+        let converted = convert_pdf(
+            &pdf,
+            Settings {
+                extract_images: true,
+                page_markers: false,
+            },
+        )
+        .unwrap_or_else(|err| panic!("{mode}: {err}"));
+        assert_eq!(converted.images.len(), expected.len(), "{mode}: image count");
+        let mut observed: Vec<Vec<u8>> = converted
+            .images
+            .iter()
+            .map(|image| {
+                let mut reader = png::Decoder::new(std::io::Cursor::new(&image.data))
+                    .read_info()
+                    .unwrap();
+                let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+                let info = reader.next_frame(&mut pixels).unwrap();
+                pixels.truncate(info.buffer_size());
+                pixels
+            })
+            .collect();
+        observed.sort();
+        expected.sort();
+        assert_eq!(observed, expected, "{mode}: extracted pixels");
+    }
+}

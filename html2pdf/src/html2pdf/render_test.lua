@@ -34,6 +34,73 @@ local function define()
             test.eq(#pdf > 100, true)
         end)
 
+        test.it("emits a single-page PDF with valid ToUnicode and extractable text markers", function()
+            local markers = { "Sample Traders", "DOC-PDF-731", "Sample invoice", "Packing materials" }
+            local html = [[<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body { font-family: sans-serif; font-size: 14px; }
+table { border-collapse: collapse; } td { padding: 8px; border: 1px solid black; }
+</style></head><body>
+<h1>Sample Traders</h1><p>Sample invoice DOC-PDF-731</p>
+<table><tr><td>Packing materials</td><td>17 cartons</td><td>USD 731.00</td></tr></table>
+</body></html>]]
+            local pdf, err = html2pdf.render({ html = html })
+            test.is_nil(err)
+            if pdf == nil then
+                error("expected PDF bytes")
+            end
+            test.eq(is_pdf(pdf), true)
+            test.eq(pdf:find("%%EOF", 1, true) ~= nil, true)
+            local page_count = 0
+            for _ in pdf:gmatch("/Type%s*/Page[^s]") do
+                page_count = page_count + 1
+            end
+            test.eq(page_count, 1)
+            test.eq(pdf:find("/Type%s*/Pages[^>]-/Count%s+1[%s>/]") ~= nil, true)
+            test.eq(pdf:find("/ToUnicode", 1, true) ~= nil, true)
+            test.eq(pdf:find("beginbfrange", 1, true) ~= nil, true)
+            test.is_nil(pdf:find("begincidrange", 1, true))
+            local extracted = {}
+            for block in pdf:gmatch("BT(.-)ET") do
+                for lit in block:gmatch("%(([^)]*)%)%s*Tj") do
+                    extracted[#extracted + 1] = lit
+                end
+                for hex in block:gmatch("<([0-9A-Fa-f]+)>%s*Tj") do
+                    local chars = {}
+                    for i = 1, #hex - 3, 4 do
+                        local code = tonumber(hex:sub(i, i + 3), 16)
+                        if code and code >= 32 and code < 127 then
+                            chars[#chars + 1] = string.char(code)
+                        end
+                    end
+                    extracted[#extracted + 1] = table.concat(chars)
+                end
+                for arr in block:gmatch("%[(.-)%]%s*TJ") do
+                    local parts = {}
+                    for tok in arr:gmatch("[<(][^>)]*[>)]") do
+                        if tok:sub(1, 1) == "(" then
+                            parts[#parts + 1] = tok:sub(2, -2)
+                        else
+                            local hex = tok:sub(2, -2)
+                            for i = 1, #hex - 3, 4 do
+                                local code = tonumber(hex:sub(i, i + 3), 16)
+                                if code and code >= 32 and code < 127 then
+                                    parts[#parts + 1] = string.char(code)
+                                end
+                            end
+                        end
+                    end
+                    extracted[#extracted + 1] = table.concat(parts)
+                end
+            end
+            test.eq(#extracted > 0, true)
+            -- The renderer places every word by itself; a reader sees the words in this order.
+            local text = table.concat(extracted, " "):gsub("%s+", " ")
+            for _, marker in ipairs(markers) do
+                test.contains(text, marker)
+            end
+        end)
+
         test.it("embeds the bundled font and emits text operators", function()
             local pdf, err = html2pdf.render({ html = "<html><body><p>Hello world</p></body></html>" })
             test.is_nil(err)
