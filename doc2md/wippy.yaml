@@ -1,6 +1,6 @@
 organization: kickside
 module: doc2md
-description: Convert PDF, Office, legacy Office, or RTF input into Markdown, with optional image extraction
+description: "Turns PDF and Office files into text that agents can read."
 license: MIT
 repository: https://github.com/kicksideai/converters
 homepage: https://wippy.ai
