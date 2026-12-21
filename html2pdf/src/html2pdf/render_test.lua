@@ -93,7 +93,9 @@ table { border-collapse: collapse; } td { padding: 8px; border: 1px solid black;
                     extracted[#extracted + 1] = table.concat(parts)
                 end
             end
-            local text = table.concat(extracted, "\n")
+            test.eq(#extracted > 0, true)
+            -- The renderer places every word by itself; a reader sees the words in this order.
+            local text = table.concat(extracted, " "):gsub("%s+", " ")
             for _, marker in ipairs(markers) do
                 test.contains(text, marker)
             end

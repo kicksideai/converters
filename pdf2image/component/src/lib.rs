@@ -589,7 +589,7 @@ mod tests {
         };
         let rendered = Component::render(pdf, vec![0], options).unwrap();
         assert_eq!(rendered.len(), 1);
-        let decoded = image::load_from_memory(&rendered[0].data).unwrap().to_rgb8();
+        let decoded = image::load_from_memory(&rendered[0]).unwrap().to_rgb8();
         assert_eq!((decoded.width(), decoded.height()), (32, 16));
         for (x, y, pixel) in decoded.enumerate_pixels() {
             let expected = if x % 2 == 0 { [255, 0, 0] } else { [0, 0, 255] };
