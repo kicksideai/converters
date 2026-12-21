@@ -1,6 +1,6 @@
 organization: kickside
 module: html2pdf
-description: Renders an HTML string or URL into a PDF document
+description: "Turns web pages into PDF files."
 license: MIT
 repository: https://github.com/kicksideai/converters
 keywords:
