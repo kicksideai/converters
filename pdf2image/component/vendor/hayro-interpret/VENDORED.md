@@ -50,7 +50,7 @@ No other hayro-interpret sources are modified.
 From the repository root, compare committed revisions with:
 
 ```sh
-python3 pdf2image/component/tests/compare_renders.py \
+node pdf2image/component/tests/compare_renders.mjs \
   --baseline origin/main --candidate HEAD --work-dir /path/to/new/comparison-directory
 ```
 
