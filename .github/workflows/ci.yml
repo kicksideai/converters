@@ -52,7 +52,7 @@ jobs:
         - module: doc2md
           engine: sqlite
           commands: "set -euo pipefail\nsource_root=\"$PWD\"\nexport TMPDIR=\"$source_root/.scratch\"\
-            \nmkdir -p \"$TMPDIR\"\nmake -C doc2md build-component\ncd doc2md\nwippy\
+            \nmkdir -p \"$TMPDIR\"\nmake -C doc2md build-component\nnode --test scripts/wasm-paths.test.mjs\ncd doc2md\nwippy\
             \ update\nwippy lint --level error \nmake test  2>&1 | tee .wippy-test.log\n\
             sed -E 's/\\x1B\\[[0-?]*[ -/]*[@-~]//g' .wippy-test.log > .wippy-test.clean.log\n\
             awk '/No tests found/ { empty=1 } /^[[:space:]]*FAILED([[:space:]]|$)/\
@@ -64,7 +64,7 @@ jobs:
         - module: html2pdf
           engine: sqlite
           commands: "set -euo pipefail\nsource_root=\"$PWD\"\nexport TMPDIR=\"$source_root/.scratch\"\
-            \nmkdir -p \"$TMPDIR\"\nmake -C html2pdf build-component\ncd html2pdf\n\
+            \nmkdir -p \"$TMPDIR\"\nmake -C html2pdf build-component\nnode --test scripts/wasm-paths.test.mjs\ncd html2pdf\n\
             wippy update\nwippy lint --level error \nwippy test  2>&1 | tee .wippy-test.log\n\
             sed -E 's/\\x1B\\[[0-?]*[ -/]*[@-~]//g' .wippy-test.log > .wippy-test.clean.log\n\
             awk '/No tests found/ { empty=1 } /^[[:space:]]*FAILED([[:space:]]|$)/\
@@ -76,7 +76,7 @@ jobs:
         - module: pdf2image
           engine: sqlite
           commands: "set -euo pipefail\nsource_root=\"$PWD\"\nexport TMPDIR=\"$source_root/.scratch\"\
-            \nmkdir -p \"$TMPDIR\"\nmake -C pdf2image build-component\ncd pdf2image\n\
+            \nmkdir -p \"$TMPDIR\"\nmake -C pdf2image build-component\nnode --test scripts/wasm-paths.test.mjs\ncd pdf2image\n\
             wippy update\nwippy lint --level error \nmake test  2>&1 | tee .wippy-test.log\n\
             sed -E 's/\\x1B\\[[0-?]*[ -/]*[@-~]//g' .wippy-test.log > .wippy-test.clean.log\n\
             awk '/No tests found/ { empty=1 } /^[[:space:]]*FAILED([[:space:]]|$)/\
