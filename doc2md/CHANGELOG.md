@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.29](https://github.com/kicksideai/converters/compare/doc2md-v0.8.28...doc2md-v0.8.29) (2026-12-22)
+
+
+### Bug Fixes
+
+* each module's description says what a person can do with it ([#54](https://github.com/kicksideai/converters/issues/54)) ([5d47db3](https://github.com/kicksideai/converters/commit/5d47db34769ea2d4f71dce815e8050845e3b140e))
+
 ## [0.8.28](https://github.com/kicksideai/converters/compare/doc2md-v0.8.27...doc2md-v0.8.28) (2026-11-16)
 
 

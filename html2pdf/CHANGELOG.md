@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.12](https://github.com/kicksideai/converters/compare/html2pdf-v0.6.11...html2pdf-v0.6.12) (2026-12-22)
+
+
+### Bug Fixes
+
+* each module's description says what a person can do with it ([#54](https://github.com/kicksideai/converters/issues/54)) ([5d47db3](https://github.com/kicksideai/converters/commit/5d47db34769ea2d4f71dce815e8050845e3b140e))
+
 ## [0.6.11](https://github.com/kicksideai/converters/compare/html2pdf-v0.6.10...html2pdf-v0.6.11) (2026-11-16)
 
 

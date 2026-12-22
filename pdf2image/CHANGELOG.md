@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.21](https://github.com/kicksideai/converters/compare/pdf2image-v0.7.20...pdf2image-v0.7.21) (2026-12-22)
+
+
+### Bug Fixes
+
+* each module's description says what a person can do with it ([#54](https://github.com/kicksideai/converters/issues/54)) ([5d47db3](https://github.com/kicksideai/converters/commit/5d47db34769ea2d4f71dce815e8050845e3b140e))
+
 ## [0.7.20](https://github.com/kicksideai/converters/compare/pdf2image-v0.7.19...pdf2image-v0.7.20) (2026-11-20)
 
 
