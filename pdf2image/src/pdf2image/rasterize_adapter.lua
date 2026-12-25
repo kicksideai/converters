@@ -36,8 +36,11 @@ local function storage_failure(cause: error): error
         retryable = cause:retryable(), details = cause:details()})
 end
 
-local function open_doc(ref: types.RasterizeRef): (types.PdfDocument?, error | string?)
-    if type(ref) ~= "table" then return nil, "rasterize: ref must be a table" end
+local function open_doc(ref: types.RasterizeRef): (types.PdfDocument?, error?)
+    if type(ref) ~= "table" then
+        return nil, errors.new({ message = "rasterize: ref must be a table", kind = errors.INVALID,
+            retryable = false, details = { code = "invalid_input" } })
+    end
 
     if type(ref.url) == "string" and (ref.url :: string) ~= "" then
         local doc, err = pdf2image.open({ url = ref.url })
@@ -50,7 +53,8 @@ local function open_doc(ref: types.RasterizeRef): (types.PdfDocument?, error | s
         local storage_id = ref.storage_id
         local storage_path = ref.storage_path
         if type(storage_id) ~= "string" or storage_id == "" or type(storage_path) ~= "string" or storage_path == "" then
-            return nil, "rasterize: ref needs storage_id/storage_path, url, or bytes"
+            return nil, errors.new({ message = "rasterize: ref needs storage_id/storage_path, url, or bytes", kind = errors.INVALID,
+                retryable = false, details = { code = "invalid_input" } })
         end
         local storage, storage_err = fs.get(storage_id :: string)
         if storage_err ~= nil then return nil, storage_failure(storage_err) end
@@ -60,7 +64,10 @@ local function open_doc(ref: types.RasterizeRef): (types.PdfDocument?, error | s
         end
         local content, read_err = storage:readfile(storage_path :: string)
         if read_err ~= nil then return nil, storage_failure(read_err) end
-        if type(content) ~= "string" or content == "" then return nil, "rasterize: failed to read source bytes" end
+        if type(content) ~= "string" or content == "" then
+            return nil, errors.new({ message = "rasterize: failed to read source bytes", kind = errors.INTERNAL,
+                retryable = false, details = { code = "empty_source" } })
+        end
         bytes = content
     end
 

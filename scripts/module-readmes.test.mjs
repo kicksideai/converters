@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-KickSide-Community-1.0
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dirname, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkRepoModuleReadmes, validateModuleReadme } from './module-readmes.mjs'
 
@@ -17,4 +18,17 @@ test('module README guard rejects missing, traversing, empty, or dev-stub Hub RE
 
 test('every published converter module declares and ships a non-empty user-facing Hub README', () => {
   assert.deepEqual(checkRepoModuleReadmes(ROOT), [])
+})
+
+test('every converter wippy.yaml declares type: library and excludes harness and lock artifacts', () => {
+  for (const mod of ['doc2md', 'html2pdf', 'pdf2image']) {
+    const manifest = readFileSync(join(ROOT, mod, 'wippy.yaml'), 'utf8')
+    assert.match(manifest, /^type:\s*library\s*$/m, `${mod}/wippy.yaml must declare type: library`)
+    for (const pattern of ['"wippy.lock"', '".wippy/**"', '"app:**"', '"app.**:**"']) {
+      assert.ok(manifest.includes(pattern), `${mod}/wippy.yaml must exclude ${pattern}`)
+    }
+    for (const testType of ['test', 'test_helper', 'test_support']) {
+      assert.match(manifest, new RegExp(`^\\s*-\\s*${testType}\\s*$`, 'm'), `${mod}/wippy.yaml must exclude_meta type ${testType}`)
+    }
+  }
 })

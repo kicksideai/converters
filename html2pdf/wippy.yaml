@@ -1,5 +1,6 @@
 organization: kickside
 module: html2pdf
+type: library
 description: "Turns web pages into PDF files."
 license: MIT
 repository: https://github.com/kicksideai/converters
@@ -12,6 +13,8 @@ keywords:
 embed:
   - kickside.convert.html2pdf:assets
 exclude:
+  - "wippy.lock"
+  - ".wippy/**"
   - "app:**"
   - "app.env:**"
   - "app.deps:**"
