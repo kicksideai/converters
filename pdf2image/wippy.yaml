@@ -1,5 +1,6 @@
 organization: kickside
 module: pdf2image
+type: library
 description: "Turns the pages of a PDF into pictures."
 license: MIT
 repository: https://github.com/kicksideai/converters
@@ -14,6 +15,8 @@ keywords:
 embed:
   - kickside.convert.pdf2image:assets
 exclude:
+  - "wippy.lock"
+  - ".wippy/**"
   - "app:**"
   - "app.env:**"
   - "app.deps:**"
