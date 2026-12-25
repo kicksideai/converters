@@ -45,10 +45,10 @@ local function is_public_url(url: any): (boolean, string?)
     if scheme ~= "http" and scheme ~= "https" then
         return false, "url must be an http(s) URL"
     end
-    if not host or host == "" then return false, "url host is missing" end
     if url:find("://[^/]*@") or url:find("://%[") then
         return false, "url host is not allowed"
     end
+    if not host or host == "" then return false, "url host is missing" end
     host = host:lower()
     if host == "localhost" or host == "0.0.0.0" then
         return false, "url host is not allowed"
