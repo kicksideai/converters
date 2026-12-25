@@ -476,6 +476,14 @@ local function define()
             test.contains(tostring(err), "http(s) URL")
         end)
 
+        test.it("rejects non-public download URLs", function()
+            for _, url in ipairs({ "http://127.0.0.1/x.pdf", "http://169.254.169.254/latest/meta-data/", "http://10.0.0.1/x.pdf", "http://100.64.0.1/x.pdf", "http://[::1]/x.pdf", "http://user:pass@example.com/x.pdf" }) do
+                local err = expect_error(pdf2image.open({ url = url }))
+                test.eq(err:details().code, "invalid_input")
+                test.contains(tostring(err), "not allowed")
+            end
+        end)
+
         test.it("rejects an empty url", function()
             local err = expect_error(pdf2image.open({ url = "" }))
             test.eq(err:details().code, "invalid_input")

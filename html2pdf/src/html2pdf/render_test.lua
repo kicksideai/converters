@@ -171,6 +171,14 @@ table { border-collapse: collapse; } td { padding: 8px; border: 1px solid black;
             test.contains(tostring(err), "exactly one source")
         end)
 
+        test.it("rejects non-public download URLs", function()
+            for _, url in ipairs({ "http://127.0.0.1/x.html", "http://169.254.169.254/latest/meta-data/", "http://10.0.0.1/x.html", "http://100.64.0.1/x.html", "http://[::1]/x.html", "http://user:pass@example.com/x.html" }) do
+                local err = expect_error(html2pdf.render({ url = url }))
+                test.eq(err:details().code, "invalid_input")
+                test.contains(tostring(err), "not allowed")
+            end
+        end)
+
         test.it("rejects a non-http url scheme", function()
             local err = expect_error(html2pdf.render({ url = "ftp://example.com/x.html" }))
             test.eq(err:details().code, "invalid_input")
