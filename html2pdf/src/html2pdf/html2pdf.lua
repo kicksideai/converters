@@ -21,7 +21,42 @@ local DEFAULT_PAGE_SIZE = "A4"
 local DEFAULT_MARGIN_MM = 10.0
 local MAX_INPUT_BYTES = 128 * 1024 * 1024
 local DOWNLOAD_TIMEOUT = "30s"
-local ALLOWED_SCHEME = "^https?://"
+local function is_public_url(url: any): (boolean, string?)
+    if type(url) ~= "string" then return false, "url must be a string" end
+    local scheme, host = url:match("^(%a[%w+.-]*)://([^/:?#%[]*)")
+    if not scheme then return false, "url must be an http(s) URL" end
+    scheme = scheme:lower()
+    if scheme ~= "http" and scheme ~= "https" then
+        return false, "url must be an http(s) URL"
+    end
+    if url:find("://[^/]*@") or url:find("://%[") then
+        return false, "url host is not allowed"
+    end
+    if not host or host == "" then return false, "url host is missing" end
+    host = host:lower()
+    if host == "localhost" or host == "0.0.0.0" then
+        return false, "url host is not allowed"
+    end
+    local o1, o2, o3 = host:match("^(%d+)%.(%d+)%.(%d+)%.%d+$")
+    if o1 then
+        local a, b, c = tonumber(o1) :: number, tonumber(o2) :: number, tonumber(o3) :: number
+        if a == 127 or a == 10 or a == 0 or a >= 224
+            or (a == 100 and b >= 64 and b <= 127)
+            or (a == 169 and b == 254)
+            or (a == 172 and b >= 16 and b <= 31)
+            or (a == 192 and b == 0 and c == 0)
+            or (a == 192 and b == 0 and c == 2)
+            or (a == 192 and b == 168)
+            or (a == 198 and (b == 18 or b == 19))
+            or (a == 198 and b == 51 and c == 100)
+            or (a == 203 and b == 0 and c == 113) then
+            return false, "url host is not allowed"
+        end
+    elseif not host:find("%.") or host:find("%.internal$") or host:find("%.local$") then
+        return false, "url host is not allowed"
+    end
+    return true, nil
+end
 
 local VALID_PAGE_SIZES = {
     A4 = true,
@@ -120,8 +155,11 @@ local function new(runtime: Runtime?): any
         end
 
         local final_url = resp.url
-        if type(final_url) == "string" and not final_url:match(ALLOWED_SCHEME) then
-            return nil, "download failed: redirected to a disallowed scheme"
+        if type(final_url) == "string" then
+            local ok, reason = is_public_url(final_url)
+            if not ok then
+                return nil, "download failed: redirected to a disallowed url: " .. tostring(reason)
+            end
         end
 
         local body = resp.body
@@ -155,9 +193,10 @@ local function new(runtime: Runtime?): any
                 return nil, (errors.new({kind = errors.INVALID, retryable = false,
                 message = PREFIX .. "url must be a non-empty string", details = {code = "invalid_input"}}) :: error)
             end
-            if not request.url:match(ALLOWED_SCHEME) then
+            local url_ok, url_reason = is_public_url(request.url)
+            if not url_ok then
                 return nil, (errors.new({kind = errors.INVALID, retryable = false,
-                message = PREFIX .. "url must be an http(s) URL", details = {code = "invalid_input"}}) :: error)
+                message = PREFIX .. tostring(url_reason), details = {code = "invalid_input"}}) :: error)
             end
 
             local body, derr = download(request.url)

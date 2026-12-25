@@ -372,6 +372,14 @@ local function define()
             test.contains(tostring(err), "non-empty")
         end)
 
+        test.it("rejects non-public download URLs", function()
+            for _, url in ipairs({ "http://127.0.0.1/doc.pdf", "http://169.254.169.254/latest/meta-data/", "http://10.0.0.1/a.pdf", "http://100.64.0.1/a.pdf", "http://[::1]/a.pdf", "http://user:pass@example.com/a.pdf" }) do
+                local err = expect_error(doc2md.convert({ url = url }))
+                test.eq(err:details().code, "invalid_input")
+                test.contains(tostring(err), "not allowed")
+            end
+        end)
+
         test.it("rejects a non-boolean extract_images option", function()
             local err = expect_error(doc2md.convert({ bytes = fixtures.pdf }, { extract_images = "yes" }))
             test.eq(err:details().code, "invalid_input")
