@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.30](https://github.com/kicksideai/converters/compare/doc2md-v0.8.29...doc2md-v0.8.30) (2026-12-25)
+
+
+### Bug Fixes
+
+* **doc2md,html2pdf,pdf2image:** validate download and redirect URLs against public address ranges ([#60](https://github.com/kicksideai/converters/issues/60)) ([4638abd](https://github.com/kicksideai/converters/commit/4638abd48ee08aa9380f3d22c5f2e0b698d108bb))
+
 ## [0.8.29](https://github.com/kicksideai/converters/compare/doc2md-v0.8.28...doc2md-v0.8.29) (2026-12-22)
 
 
