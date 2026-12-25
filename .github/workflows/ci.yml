@@ -41,6 +41,18 @@ jobs:
     - uses: kicksideai/.github/actions/legal-check@5e168263ac995d107c968af658b810e22788cb6a
       with:
         base: ${{ github.event.pull_request.base.sha }}
+  repo-contracts:
+    name: Repository contracts and Hub READMEs
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      with:
+        node-version: '22'
+    - name: Verify Hub READMEs and WASM paths
+      run: node --test scripts/module-readmes.test.mjs scripts/wasm-paths.test.mjs
   modules:
     name: ${{ matrix.module }} / ${{ matrix.engine }}
     runs-on: ubuntu-24.04
