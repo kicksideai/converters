@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.24](https://github.com/kicksideai/converters/compare/pdf2image-v0.7.23...pdf2image-v0.7.24) (2026-12-26)
+
+
+### Bug Fixes
+
+* **security:** reject non-canonical IPv4 and metadata SSRF URLs in converters ([#65](https://github.com/kicksideai/converters/issues/65)) ([c40f197](https://github.com/kicksideai/converters/commit/c40f197860d49a3ade369883885dbe433508c28f))
+
 ## [0.7.23](https://github.com/kicksideai/converters/compare/pdf2image-v0.7.22...pdf2image-v0.7.23) (2026-12-25)
 
 
