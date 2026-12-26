@@ -373,7 +373,27 @@ local function define()
         end)
 
         test.it("rejects non-public download URLs", function()
-            for _, url in ipairs({ "http://127.0.0.1/doc.pdf", "http://169.254.169.254/latest/meta-data/", "http://10.0.0.1/a.pdf", "http://100.64.0.1/a.pdf", "http://[::1]/a.pdf", "http://user:pass@example.com/a.pdf" }) do
+            for _, url in ipairs({
+                "http://127.0.0.1/doc.pdf",
+                "http://169.254.169.254/latest/meta-data/",
+                "http://10.0.0.1/a.pdf",
+                "http://100.64.0.1/a.pdf",
+                "http://[::1]/a.pdf",
+                "http://[::ffff:169.254.169.254]/a.pdf",
+                "http://user:pass@example.com/a.pdf",
+                "http://0177.0.0.1/a.pdf",
+                "http://012.0.0.1/a.pdf",
+                "http://0xa9.0xfe.0xa9.0xfe/latest/meta-data/",
+                "http://169.254.43518/a.pdf",
+                "http://127.1/a.pdf",
+                "http://10.1/a.pdf",
+                "http://0x7f.1/a.pdf",
+                "http://2852039166/a.pdf",
+                "http://metadata.goog/a.pdf",
+                "http://metadata.google.internal./a.pdf",
+                "http://100.100.100.200/latest/meta-data/",
+                "http://sub.localhost/a.pdf",
+            }) do
                 local err = expect_error(doc2md.convert({ url = url }))
                 test.eq(err:details().code, "invalid_input")
                 test.contains(tostring(err), "not allowed")

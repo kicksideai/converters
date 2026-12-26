@@ -490,6 +490,28 @@ local function define()
             test.contains(tostring(err), "non-empty string")
         end)
 
+        test.it("rejects non-public and non-canonical IPv4 download URLs", function()
+            for _, url in ipairs({
+                "http://127.0.0.1/a.pdf",
+                "http://169.254.169.254/latest/meta-data/",
+                "http://[::ffff:169.254.169.254]/a.pdf",
+                "http://0177.0.0.1/a.pdf",
+                "http://012.0.0.1/a.pdf",
+                "http://0xa9.0xfe.0xa9.0xfe/a.pdf",
+                "http://169.254.43518/a.pdf",
+                "http://127.1/a.pdf",
+                "http://10.1/a.pdf",
+                "http://0x7f.1/a.pdf",
+                "http://2852039166/a.pdf",
+                "http://metadata.goog/a.pdf",
+                "http://100.100.100.200/a.pdf",
+            }) do
+                local err = expect_error(pdf2image.open({ url = url }))
+                test.eq(err:details().code, "invalid_input")
+                test.contains(tostring(err), "not allowed")
+            end
+        end)
+
         test.it("rejects an oversized bytes source", function()
             local oversized = string.rep("A", (128 * 1024 * 1024) + 1)
             local err = expect_error(pdf2image.open({ bytes = oversized }))

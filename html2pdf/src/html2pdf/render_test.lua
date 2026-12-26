@@ -222,6 +222,28 @@ table { border-collapse: collapse; } td { padding: 8px; border: 1px solid black;
             test.contains(tostring(err), "exceeds")
         end)
 
+        test.it("rejects non-public and non-canonical IPv4 download URLs", function()
+            for _, url in ipairs({
+                "http://127.0.0.1/a.html",
+                "http://169.254.169.254/latest/meta-data/",
+                "http://[::ffff:169.254.169.254]/a.html",
+                "http://0177.0.0.1/a.html",
+                "http://012.0.0.1/a.html",
+                "http://0xa9.0xfe.0xa9.0xfe/a.html",
+                "http://169.254.43518/a.html",
+                "http://127.1/a.html",
+                "http://10.1/a.html",
+                "http://0x7f.1/a.html",
+                "http://2852039166/a.html",
+                "http://metadata.goog/a.html",
+                "http://100.100.100.200/a.html",
+            }) do
+                local err = expect_error(html2pdf.render({ url = url }))
+                test.eq(err:details().code, "invalid_input")
+                test.contains(tostring(err), "not allowed")
+            end
+        end)
+
         test.it("reports a download failure when the http client errors", function()
             local mod = html2pdf.new({
                 funcs = { call = function() return nil, "funcs must not be used in this test" end },
