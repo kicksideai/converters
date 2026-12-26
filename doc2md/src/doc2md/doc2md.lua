@@ -43,8 +43,53 @@ local PAGE_RESOURCES = "kickside.convert.doc2md:page_resources"
 
 local MAX_INPUT_BYTES = 128 * 1024 * 1024
 local DOWNLOAD_TIMEOUT = "30s"
+local BLOCKED_HOSTNAMES: { [string]: boolean } = {
+    ["localhost"] = true,
+    ["localhost.localdomain"] = true,
+    ["169.254.169.254"] = true,
+    ["100.100.100.200"] = true,
+    ["metadata.google.internal"] = true,
+    ["metadata.azure.internal"] = true,
+    ["metadata.aws.internal"] = true,
+    ["metadata.goog"] = true,
+    ["instance-data"] = true,
+}
+
+local function parse_canonical_ipv4(s: string): (integer?, integer?, integer?, integer?)
+    local a, b, c, d = s:match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+    if not a or not b or not c or not d then return nil, nil, nil, nil end
+    for _, part in ipairs({ a, b, c, d }) do
+        if #part > 1 and part:sub(1, 1) == "0" then return nil, nil, nil, nil end
+    end
+    local o1, o2, o3, o4 = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
+    if not o1 or not o2 or not o3 or not o4 then return nil, nil, nil, nil end
+    if o1 > 255 or o2 > 255 or o3 > 255 or o4 > 255 then return nil, nil, nil, nil end
+    return math.floor(o1), math.floor(o2), math.floor(o3), math.floor(o4)
+end
+
+local function is_noncanonical_ipv4(host: string): boolean
+    if host:match("^%d+$") or host:match("^0x[%da-f]+$") then
+        return true
+    end
+    local all_numeric = true
+    local count = 0
+    for seg in host:gmatch("[^%.]+") do
+        count = count + 1
+        if not seg:match("^%d+$") and not seg:match("^0x[%da-f]+$") then
+            all_numeric = false
+            break
+        end
+    end
+    if all_numeric and count >= 1 then
+        local o1 = parse_canonical_ipv4(host)
+        return o1 == nil
+    end
+    return false
+end
+
 local function is_public_url(url: any): (boolean, string?)
     if type(url) ~= "string" then return false, "url must be a string" end
+    if url:find("[%z\1-\31\127%s]") then return false, "url host is not allowed" end
     local scheme, host = url:match("^(%a[%w+.-]*)://([^/:?#%[]*)")
     if not scheme then return false, "url must be an http(s) URL" end
     scheme = scheme:lower()
@@ -55,13 +100,15 @@ local function is_public_url(url: any): (boolean, string?)
         return false, "url host is not allowed"
     end
     if not host or host == "" then return false, "url host is missing" end
-    host = host:lower()
-    if host == "localhost" or host == "0.0.0.0" then
+    host = host:lower():gsub("%.+$", "")
+    if host == "" or BLOCKED_HOSTNAMES[host] or host == "0.0.0.0" then
         return false, "url host is not allowed"
     end
-    local o1, o2, o3 = host:match("^(%d+)%.(%d+)%.(%d+)%.%d+$")
-    if o1 then
-        local a, b, c = tonumber(o1) :: number, tonumber(o2) :: number, tonumber(o3) :: number
+    if is_noncanonical_ipv4(host) then
+        return false, "url host is not allowed"
+    end
+    local a, b, c = parse_canonical_ipv4(host)
+    if a and b and c then
         if a == 127 or a == 10 or a == 0 or a >= 224
             or (a == 100 and b >= 64 and b <= 127)
             or (a == 169 and b == 254)
@@ -74,7 +121,7 @@ local function is_public_url(url: any): (boolean, string?)
             or (a == 203 and b == 0 and c == 113) then
             return false, "url host is not allowed"
         end
-    elseif not host:find("%.") or host:find("%.internal$") or host:find("%.local$") then
+    elseif not host:find("%.") or host:find("%.localhost$") or host:find("%.internal$") or host:find("%.local$") then
         return false, "url host is not allowed"
     end
     return true, nil
