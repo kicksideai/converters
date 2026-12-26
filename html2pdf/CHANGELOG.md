@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.15](https://github.com/kicksideai/converters/compare/html2pdf-v0.6.14...html2pdf-v0.6.15) (2026-12-26)
+
+
+### Bug Fixes
+
+* **security:** reject non-canonical IPv4 and metadata SSRF URLs in converters ([#65](https://github.com/kicksideai/converters/issues/65)) ([c40f197](https://github.com/kicksideai/converters/commit/c40f197860d49a3ade369883885dbe433508c28f))
+
 ## [0.6.14](https://github.com/kicksideai/converters/compare/html2pdf-v0.6.13...html2pdf-v0.6.14) (2026-12-25)
 
 

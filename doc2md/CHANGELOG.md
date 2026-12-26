@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.32](https://github.com/kicksideai/converters/compare/doc2md-v0.8.31...doc2md-v0.8.32) (2026-12-26)
+
+
+### Bug Fixes
+
+* **security:** reject non-canonical IPv4 and metadata SSRF URLs in converters ([#65](https://github.com/kicksideai/converters/issues/65)) ([c40f197](https://github.com/kicksideai/converters/commit/c40f197860d49a3ade369883885dbe433508c28f))
+
 ## [0.8.31](https://github.com/kicksideai/converters/compare/doc2md-v0.8.30...doc2md-v0.8.31) (2026-12-25)
 
 
